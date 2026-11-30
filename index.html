@@ -182,7 +182,7 @@
           </div>
           <div class="option-control">
             <label for="timing-threshold-setting">Précision temporelle minimale</label>
-            <input id="timing-threshold-setting" type="range" min="50" max="100" step="5" value="70">
+            <input id="timing-threshold-setting" type="range" min="10" max="90" step="5" value="70">
             <span class="option-value"><output id="timing-threshold-value">70</output> % pour valider un signal. Calcul comparé au rythme défini en WPM.</span>
           </div>
           <div class="option-control repertoire-control">
@@ -309,7 +309,7 @@
         <div class="morse-input empty" id="morse-display" aria-live="polite">Votre code apparaîtra ici</div>
         <button class="morse-paddle" id="morse-paddle" type="button" aria-label="Maintenez pour saisir un signal Morse">Maintenez pour saisir · ou —</button>
         <div class="timing-visual" id="timing-visual" aria-label="Visualisation du timing Morse" aria-live="polite"><span class="timing-empty">La chronologie dit / dah / espaces apparaîtra ici.</span></div>
-        <p class="key-hint" id="timing-precision" aria-live="polite">Précision temporelle : pas encore calculée.</p>
+        <p class="key-hint" id="timing-precision" aria-live="polite">Précision temporelle et vitesse saisie : pas encore calculées.</p>
         <p class="key-hint">Maintenez la barre <strong>Espace</strong> ou le bouton : appui court = dit (1 unité), long = dah (3 unités). Silence d'1 unité entre signaux, 3 unités entre lettres, 7 unités entre mots. Entrée pour vérifier.</p>
         <div class="answer-row">
           <button class="primary" id="check-signal" type="button">Vérifier le signal</button>
@@ -385,7 +385,9 @@
           attempts: 0,
           errors: 0,
           precisionTotal: 0,
-          precisionSamples: 0
+          precisionSamples: 0,
+          wpmTotal: 0,
+          wpmSamples: 0
         }]));
       }
 
@@ -503,7 +505,7 @@
             if (Number.isFinite(saved.speed)) speed = Math.min(30, Math.max(5, saved.speed));
             if (Number.isFinite(saved.tone)) tone = Math.min(1000, Math.max(300, saved.tone));
             if (Number.isFinite(saved.sendVerifyDelay)) sendVerifyDelay = Math.min(5, Math.max(0.5, saved.sendVerifyDelay));
-            if (Number.isFinite(saved.minimumTimingPrecision)) minimumTimingPrecision = Math.min(100, Math.max(50, saved.minimumTimingPrecision));
+            if (Number.isFinite(saved.minimumTimingPrecision)) minimumTimingPrecision = Math.min(90, Math.max(10, saved.minimumTimingPrecision));
             if (["koch", "cwops", "custom"].includes(saved.repertoireMode)) repertoireMode = saved.repertoireMode;
             if (Number.isFinite(saved.characterCount)) characterCount = Math.min(CWOPS_ORDER.length, Math.max(1, Math.floor(saved.characterCount)));
             if (Array.isArray(saved.customLetters)) {
@@ -522,7 +524,9 @@
                     attempts: Math.max(0, Math.floor(entry.attempts)),
                     errors: Math.max(0, Math.floor(entry.errors)),
                     precisionTotal: Number.isFinite(entry.precisionTotal) ? Math.max(0, entry.precisionTotal) : 0,
-                    precisionSamples: Number.isFinite(entry.precisionSamples) ? Math.max(0, Math.floor(entry.precisionSamples)) : 0
+                    precisionSamples: Number.isFinite(entry.precisionSamples) ? Math.max(0, Math.floor(entry.precisionSamples)) : 0,
+                    wpmTotal: Number.isFinite(entry.wpmTotal) ? Math.max(0, entry.wpmTotal) : 0,
+                    wpmSamples: Number.isFinite(entry.wpmSamples) ? Math.max(0, Math.floor(entry.wpmSamples)) : 0
                   };
                 }
               }
@@ -535,7 +539,9 @@
                   attempts: Math.max(0, Math.floor(entry.attempts)),
                   errors: Math.max(0, Math.floor(entry.errors)),
                   precisionTotal: 0,
-                  precisionSamples: 0
+                  precisionSamples: 0,
+                  wpmTotal: 0,
+                  wpmSamples: 0
                 };
               }
             }
@@ -591,6 +597,7 @@
           const parts = [`${entry.errors} erreur${entry.errors === 1 ? "" : "s"} / ${entry.attempts} essai${entry.attempts === 1 ? "" : "s"}`];
           if (mode === "send" && entry.precisionSamples) {
             parts.push(`précision moy. ${Math.round(entry.precisionTotal / entry.precisionSamples)} %`);
+            if (entry.wpmSamples) parts.push(`vitesse moy. ${(entry.wpmTotal / entry.wpmSamples).toFixed(1)} WPM`);
           }
           item.append(accuracy, ` · ${parts.join(" · ")}`);
           list.append(item);
@@ -615,7 +622,7 @@
         newSendRound();
       }
 
-      function recordAttempt(mode, expected, actualCodes, timingErrors = new Set(), timingPrecision = null) {
+      function recordAttempt(mode, expected, actualCodes, timingErrors = new Set(), timingPrecision = null, timingWpm = null) {
         const history = histories[mode];
         for (let i = 0; i < expected.length; i += 1) {
           const target = expected[i];
@@ -626,6 +633,10 @@
           if (mode === "send" && timingPrecision !== null) {
             entry.precisionTotal += timingPrecision;
             entry.precisionSamples += 1;
+          }
+          if (mode === "send" && timingWpm !== null) {
+            entry.wpmTotal += timingWpm;
+            entry.wpmSamples += 1;
           }
         }
         renderHistory(mode);
@@ -763,7 +774,7 @@
         }
       }
 
-      function recordSendAttempt(expected, pulses, timingPrecision, timingValid) {
+      function recordSendAttempt(expected, pulses, timingPrecision, timingWpm, timingValid) {
         const actualCodes = [];
         const timingErrors = new Set(timingValid ? [] : expected.split("").map((_, index) => index));
         let currentCode = "";
@@ -776,7 +787,7 @@
           currentCode += pulse.mark;
         }
         if (currentCode) actualCodes.push(currentCode);
-        recordAttempt("send", expected, actualCodes, timingErrors, timingPrecision);
+        recordAttempt("send", expected, actualCodes, timingErrors, timingPrecision, timingWpm);
       }
 
       function calculateTimingPrecision(target, pulses) {
@@ -784,20 +795,29 @@
         for (const [characterIndex, character] of [...target].entries()) {
           for (const [signalIndex, mark] of [...MORSE[character]].entries()) {
             const gapBeforeUnits = expected.length === 0 ? 0 : signalIndex === 0 ? 3 : 1;
-            expected.push({ mark, characterIndex, gapBeforeUnits });
+            expected.push({ mark, gapBeforeUnits, durationUnits: mark === "." ? 1 : 3 });
           }
         }
 
         const durationSlots = Math.max(expected.length, pulses.length);
         const gapSlots = Math.max(0, durationSlots - 1);
         let totalScore = 0;
+        let measuredDuration = 0;
+        let idealDurationUnits = 0;
+        let measuredGaps = 0;
+        let idealGapUnits = 0;
         for (let index = 0; index < durationSlots; index += 1) {
           const pulse = pulses[index];
           const targetSignal = expected[index];
-          if (!pulse || !targetSignal) continue;
+          if (!pulse) continue;
+          const durationUnits = targetSignal ? targetSignal.durationUnits : pulse.mark === "." ? 1 : 3;
           const unit = pulse.unit || 1200 / speed;
-          const idealDuration = (targetSignal.mark === "." ? 1 : 3) * unit;
-          totalScore += Math.max(0, 1 - Math.abs(pulse.duration - idealDuration) / idealDuration);
+          const idealDuration = durationUnits * unit;
+          if (targetSignal) {
+            totalScore += Math.max(0, 1 - Math.abs(pulse.duration - idealDuration) / idealDuration);
+            measuredDuration += pulse.duration;
+            idealDurationUnits += durationUnits;
+          }
         }
         for (let index = 1; index <= gapSlots; index += 1) {
           const pulse = pulses[index];
@@ -806,9 +826,25 @@
           const unit = pulse.unit || 1200 / speed;
           const idealGap = targetSignal.gapBeforeUnits * unit;
           totalScore += Math.max(0, 1 - Math.abs(pulse.gap - idealGap) / idealGap);
+          measuredGaps += pulse.gap;
+          idealGapUnits += targetSignal.gapBeforeUnits;
         }
         const measuredSlots = durationSlots + gapSlots;
-        return measuredSlots ? Math.round((totalScore / measuredSlots) * 100) : 0;
+        const unitEstimate = idealDurationUnits + idealGapUnits > 0
+          ? (measuredDuration + measuredGaps) / (idealDurationUnits + idealGapUnits)
+          : null;
+        const measuredWpm = unitEstimate && unitEstimate > 0 ? 1200 / unitEstimate : 0;
+        return {
+          precision: measuredSlots ? Math.round((totalScore / measuredSlots) * 100) : 0,
+          wpm: Math.round(measuredWpm * 10) / 10
+        };
+      }
+
+      function getPaceLabel(measuredWpm) {
+        const difference = measuredWpm - speed;
+        if (difference < -speed * 0.1) return "Trop lent";
+        if (difference > speed * 0.1) return "Trop rapide";
+        return "Rythme conforme";
       }
 
       function revealListenAnswer() {
@@ -1102,22 +1138,23 @@
         }
         const expected = sendTarget.split("").map((letter) => MORSE[letter]).join(" ");
         const actual = pulsesToCode(sendPulses);
-        const precision = calculateTimingPrecision(sendTarget, sendPulses);
-        const timingValid = precision >= minimumTimingPrecision;
-        $("#timing-precision").textContent = `Précision temporelle : ${precision} % · minimum requis : ${minimumTimingPrecision} %.`;
+        const timing = calculateTimingPrecision(sendTarget, sendPulses);
+        const timingValid = timing.precision >= minimumTimingPrecision;
+        const paceLabel = getPaceLabel(timing.wpm);
+        $("#timing-precision").textContent = `Précision : ${timing.precision} % · vitesse saisie : ${timing.wpm.toFixed(1)} WPM (${paceLabel}) · cible : ${speed} WPM.`;
         sendTotal += 1;
-        recordSendAttempt(sendTarget, sendPulses, precision, timingValid);
+        recordSendAttempt(sendTarget, sendPulses, timing.precision, timing.wpm, timingValid);
         if (actual === expected && timingValid) {
           sendRight += 1;
           updateScores();
-          setFeedback("#send-feedback", `Bien joué, bon signal et précision de ${precision} %.`, "good");
+          setFeedback("#send-feedback", `Bien joué, bon signal et précision de ${timing.precision} %.`, "good");
           sendTimer = window.setTimeout(newSendRound, 700);
         } else if (actual === expected) {
           updateScores();
-          setFeedback("#send-feedback", `Le code est bon, mais la précision (${precision} %) est inférieure au minimum de ${minimumTimingPrecision} %.`, "bad");
+          setFeedback("#send-feedback", `Le code est bon, mais la précision (${timing.precision} %) est inférieure au minimum de ${minimumTimingPrecision} %. Vitesse saisie : ${timing.wpm.toFixed(1)} WPM (${paceLabel}).`, "bad");
         } else {
           updateScores();
-          setFeedback("#send-feedback", `Code incorrect (${actual || "—"}) · précision : ${precision} %. Réessayez.`, "bad");
+          setFeedback("#send-feedback", `Code incorrect (${actual || "—"}) · précision : ${timing.precision} %. Vitesse saisie : ${timing.wpm.toFixed(1)} WPM (${paceLabel}). Réessayez.`, "bad");
         }
       }
 
