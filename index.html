@@ -122,6 +122,15 @@
     .timing-pulse { display: flex; min-width: 24px; flex-direction: column; align-items: center; gap: 4px; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
     .timing-pulse i { display: block; min-width: 10px; height: 7px; border-radius: 5px; background: var(--accent); }
     .timing-gap { align-self: center; padding: 3px 4px; border-radius: 5px; color: var(--muted); background: #202a36; font-size: 9px; white-space: nowrap; }
+    .timing-pulse.is-slow, .timing-gap.is-slow { color: #ff8e86; }
+    .timing-pulse.is-slow i { background: #ff8e86; }
+    .timing-pulse.is-fast, .timing-gap.is-fast { color: #7dd3fc; }
+    .timing-pulse.is-fast i { background: #7dd3fc; }
+    .timing-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 8px 2px 0; color: var(--muted); font-size: 10px; }
+    .timing-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .timing-legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .timing-legend .slow { background: #ff8e86; }
+    .timing-legend .fast { background: #7dd3fc; }
     .timing-empty { align-self: center; color: var(--muted); font-size: 11px; }
     .hidden { display: none !important; }
     .footer-note { margin: 18px 4px 0; color: #7f8c9b; font-size: 11px; line-height: 1.6; }
@@ -309,6 +318,11 @@
         <div class="morse-input empty" id="morse-display" aria-live="polite">Votre code apparaîtra ici</div>
         <button class="morse-paddle" id="morse-paddle" type="button" aria-label="Maintenez pour saisir un signal Morse">Maintenez pour saisir · ou —</button>
         <div class="timing-visual" id="timing-visual" aria-label="Visualisation du timing Morse" aria-live="polite"><span class="timing-empty">La chronologie dit / dah / espaces apparaîtra ici.</span></div>
+        <div class="timing-legend" aria-label="Légende de la chronologie">
+          <span><i></i>Rythme conforme</span>
+          <span><i class="slow"></i>Trop lent</span>
+          <span><i class="fast"></i>Trop rapide</span>
+        </div>
         <p class="key-hint" id="timing-precision" aria-live="polite">Précision temporelle et vitesse saisie : pas encore calculées.</p>
         <p class="key-hint">Maintenez la barre <strong>Espace</strong> ou le bouton : appui court = dit (1 unité), long = dah (3 unités). Silence d'1 unité entre signaux, 3 unités entre lettres, 7 unités entre mots. Entrée pour vérifier.</p>
         <div class="answer-row">
@@ -745,6 +759,15 @@
           visual.append(empty);
           return;
         }
+        const expectedSignals = [];
+        for (const character of sendTarget || "") {
+          for (const [signalIndex, mark] of [...MORSE[character]].entries()) {
+            expectedSignals.push({
+              durationUnits: mark === "." ? 1 : 3,
+              gapBeforeUnits: expectedSignals.length === 0 ? 0 : signalIndex === 0 ? 3 : 1
+            });
+          }
+        }
         const pulses = [...sendPulses];
         if (paddleDownAt !== null) {
           const duration = Math.max(0, performance.now() - paddleDownAt);
@@ -753,16 +776,26 @@
         for (let index = 0; index < pulses.length; index += 1) {
           const pulse = pulses[index];
           const unit = pulse.unit || 1200 / speed;
+          const expectedSignal = expectedSignals[index];
+          const idealDuration = (expectedSignal ? expectedSignal.durationUnits : pulse.mark === "." ? 1 : 3) * unit;
+          const pulseTiming = getTimingStatus(pulse.duration, idealDuration);
           if (index > 0) {
             const gap = document.createElement("span");
             gap.className = "timing-gap";
+            const idealGapUnits = expectedSignal && expectedSignal.gapBeforeUnits
+              ? expectedSignal.gapBeforeUnits
+              : pulse.gapKind === "word" ? 7 : pulse.gapKind === "letter" ? 3 : 1;
+            const gapTiming = getTimingStatus(pulse.gap, idealGapUnits * unit);
+            gap.classList.add(`is-${gapTiming}`);
             gap.style.minWidth = `${Math.max(14, Math.min(98, pulse.gap / unit * 14))}px`;
             const gapName = pulse.gapKind === "word" ? "espace mot" : pulse.gapKind === "letter" ? "espace lettre" : "espace signal";
             gap.textContent = `${gapName} · ${Math.round(pulse.gap)}ms (${(pulse.gap / unit).toFixed(1)}u)`;
+            gap.title = `Espace ${gapTiming === "slow" ? "trop lent" : gapTiming === "fast" ? "trop rapide" : "conforme"}`;
             visual.append(gap);
           }
           const group = document.createElement("span");
-          group.className = "timing-pulse";
+          group.className = `timing-pulse is-${pulseTiming}`;
+          group.title = `Signal ${pulseTiming === "slow" ? "trop lent" : pulseTiming === "fast" ? "trop rapide" : "conforme"}`;
           const bar = document.createElement("i");
           bar.style.width = `${Math.max(12, Math.min(126, pulse.duration / unit * 14))}px`;
           if (pulse.preview) bar.style.opacity = "0.65";
@@ -773,6 +806,13 @@
           group.append(bar, label, duration);
           visual.append(group);
         }
+      }
+
+      function getTimingStatus(measured, expected) {
+        const ratio = measured / expected;
+        if (ratio > 1.1) return "slow";
+        if (ratio < 0.9) return "fast";
+        return "on-pace";
       }
 
       function recordSendAttempt(expected, pulses, timingPrecision, timingWpm, timingValid) {
