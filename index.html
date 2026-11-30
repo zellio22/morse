@@ -788,7 +788,7 @@
             const gapTiming = getTimingStatus(pulse.gap, idealGapUnits * unit);
             gap.classList.add(`is-${gapTiming}`);
             gap.style.minWidth = `${Math.max(14, Math.min(98, pulse.gap / unit * 14))}px`;
-            const gapName = pulse.gapKind === "word" ? "espace mot" : pulse.gapKind === "letter" ? "espace lettre" : "espace signal";
+            const gapName = pulse.gapKind === "word" ? "//" : pulse.gapKind === "letter" ? "espace lettre" : "/";
             gap.textContent = `${gapName} · ${Math.round(pulse.gap)}ms (${(pulse.gap / unit).toFixed(1)}u)`;
             gap.title = `Espace ${gapTiming === "slow" ? "trop lent" : gapTiming === "fast" ? "trop rapide" : "conforme"}`;
             visual.append(gap);
