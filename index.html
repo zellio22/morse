@@ -79,6 +79,8 @@
     .icon-button:hover { border-color: var(--accent); background: #2a371f; }
     .icon-button .symbol { font-size: 17px; }
     .answer-row { display: flex; gap: 10px; margin-top: 16px; }
+    .send-answer-row { align-items: center; flex-wrap: wrap; }
+    .send-answer-row .feedback { flex: 1 1 100px; min-width: 100px; min-height: 0; margin: 0 2px; }
     .answer-input { width: 100%; min-width: 0; min-height: 48px; padding: 0 15px; border: 1px solid var(--line); border-radius: 10px; outline: none; color: var(--text); background: #111720; font-size: 14px; transition: border-color .18s; }
     .answer-input:focus { border-color: #829b5e; box-shadow: 0 0 0 3px #c7f36b14; }
     .answer-input::placeholder { color: #718092; }
@@ -316,20 +318,21 @@
           </div>
         </div>
         <div class="morse-input empty" id="morse-display" aria-live="polite">Votre code apparaîtra ici</div>
-        <button class="morse-paddle" id="morse-paddle" type="button" aria-label="Maintenez pour saisir un signal Morse">Maintenez pour saisir · ou —</button>
         <div class="timing-visual" id="timing-visual" aria-label="Visualisation du timing Morse" aria-live="polite"><span class="timing-empty">La chronologie dit / dah / espaces apparaîtra ici.</span></div>
+        <button class="morse-paddle" id="morse-paddle" type="button" aria-label="Maintenez pour saisir un signal Morse">Maintenez pour saisir · ou —</button>
+        <div class="answer-row send-answer-row">
+          <button class="primary" id="check-signal" type="button">Vérifier le signal</button>
+          <button class="icon-button" id="undo-signal" type="button">Tout effacer</button>
+          <p class="feedback" id="send-feedback" aria-live="polite"></p>
+        </div>
         <div class="timing-legend" aria-label="Légende de la chronologie">
           <span><i></i>Rythme conforme</span>
           <span><i class="slow"></i>Trop lent</span>
           <span><i class="fast"></i>Trop rapide</span>
         </div>
+        <p class="key-hint" id="timing-reference" aria-live="polite"></p>
         <p class="key-hint" id="timing-precision" aria-live="polite">Précision temporelle et vitesse saisie : pas encore calculées.</p>
         <p class="key-hint">Maintenez la barre <strong>Espace</strong> ou le bouton : appui court = dit (1 unité), long = dah (3 unités). Silence d'1 unité entre signaux, 3 unités entre lettres, 7 unités entre mots. Entrée pour vérifier.</p>
-        <div class="answer-row">
-          <button class="primary" id="check-signal" type="button">Vérifier le signal</button>
-          <button class="icon-button" id="undo-signal" type="button">Tout effacer</button>
-        </div>
-        <p class="feedback" id="send-feedback" aria-live="polite"></p>
       </section>
     </section>
     <p class="footer-note">Alphabet Morse international : A–Z, chiffres et ponctuation. La vitesse, la tonalité et le répertoire se règlent dans les options.</p>
@@ -815,6 +818,12 @@
         return "on-pace";
       }
 
+      function updateTimingReference() {
+        const unit = 1200 / speed;
+        const duration = (units) => Math.round(unit * units);
+        $("#timing-reference").textContent = `À ${speed} WPM — unité ≈ ${duration(1)} ms : dit ≈ ${duration(1)} ms · dah ≈ ${duration(3)} ms · espace entre signaux ≈ ${duration(1)} ms · entre lettres ≈ ${duration(3)} ms · entre mots ≈ ${duration(7)} ms.`;
+      }
+
       function recordSendAttempt(expected, pulses, timingPrecision, timingWpm, timingValid) {
         const actualCodes = [];
         const timingErrors = new Set(timingValid ? [] : expected.split("").map((_, index) => index));
@@ -1102,6 +1111,7 @@
         speed = Number(event.target.value);
         $("#speed-value").value = String(speed);
         $("#speed-value").textContent = String(speed);
+        updateTimingReference();
         savePracticeData();
       });
       $("#tone-setting").addEventListener("input", (event) => {
@@ -1240,6 +1250,7 @@
       window.addEventListener("blur", finishPaddle);
 
       loadPracticeData();
+      updateTimingReference();
       newListenRound();
       newSendRound();
     })();
