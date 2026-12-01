@@ -92,6 +92,20 @@
 
     .morse-input { display: flex; min-height: 53px; align-items: center; justify-content: center; margin-top: 16px; padding: 8px 15px; border: 1px dashed #465466; border-radius: 10px; color: var(--accent); background: #111720; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 21px; letter-spacing: .18em; }
     .morse-input.empty { color: #718092; font-family: inherit; font-size: 12px; letter-spacing: 0; }
+    .morse-character-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; margin: 18px 0 24px; }
+    .morse-character { display: grid; min-height: 61px; justify-items: center; align-content: center; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: #111720; }
+    .morse-character:hover { border-color: var(--accent); background: #222c1c; }
+    .morse-character strong { color: var(--accent); font-size: 16px; }
+    .morse-character-code { display: flex; max-width: 100%; flex-wrap: wrap; justify-content: center; gap: 2px 6px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; line-height: 1.2; }
+    .morse-character-code span { display: inline-block; }
+    .explore-heading { margin: 22px 0 6px; font-size: 17px; }
+    .explore-description { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .explore-result { align-items: center; margin-top: 12px; }
+    .explore-decoded { display: block; min-height: 59px; max-width: 100%; overflow-wrap: anywhere; }
+    .explore-stats { display: grid; min-width: 130px; gap: 8px; }
+    .explore-stat { display: grid; gap: 4px; min-width: 130px; }
+    .explore-stat strong { font-size: 17px; }
+    .explore-pace { color: var(--muted); font-size: 11px; text-align: center; }
     .key-hint { margin: 11px 1px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .options-menu { border-bottom: 1px solid var(--line); background: #131922; }
     .options-menu summary { padding: 15px 20px; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 750; list-style-position: inside; }
@@ -100,6 +114,7 @@
     .option-control { display: grid; gap: 8px; }
     .option-control label, .history-title { color: var(--text); font-size: 12px; font-weight: 700; }
     .option-control input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .option-control input[type="checkbox"] { accent-color: var(--accent); }
     .option-value { color: var(--muted); font-size: 11px; }
     .option-control select, .option-control textarea { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: #111720; }
     .option-control textarea { min-height: 70px; resize: vertical; font-family: inherit; }
@@ -120,6 +135,10 @@
     .morse-paddle:hover, .morse-paddle.pressed { border-color: var(--accent); background: #35432a; }
     .morse-paddle.pressed { box-shadow: 0 0 0 3px #c7f36b20; transform: scale(.995); }
     .morse-paddle.beeping { box-shadow: 0 0 0 4px #c7f36b35, 0 0 30px #c7f36b35; }
+    .morse-paddle.is-slow, .morse-paddle.is-slow:hover, .morse-paddle.is-slow.pressed { border-color: #ff8e86; color: #ff8e86; background: #482724; }
+    .morse-paddle.is-slow.beeping { box-shadow: 0 0 0 4px #ff8e8640, 0 0 30px #ff8e8640; }
+    .morse-paddle.is-fast, .morse-paddle.is-fast:hover, .morse-paddle.is-fast.pressed { border-color: #7dd3fc; color: #7dd3fc; background: #1d3948; }
+    .morse-paddle.is-fast.beeping { box-shadow: 0 0 0 4px #7dd3fc40, 0 0 30px #7dd3fc40; }
     .timing-visual { display: flex; min-height: 62px; align-items: flex-end; gap: 5px; overflow-x: auto; margin-top: 11px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #111720; }
     .timing-pulse { display: flex; min-width: 24px; flex-direction: column; align-items: center; gap: 4px; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
     .timing-pulse i { display: block; min-width: 10px; height: 7px; border-radius: 5px; background: var(--accent); }
@@ -151,6 +170,7 @@
       .options-content { grid-template-columns: 1fr; }
       .history { grid-column: auto; grid-template-columns: 1fr; }
       .letter-picker { grid-template-columns: repeat(9, minmax(25px, 1fr)); }
+      .morse-character-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
@@ -165,21 +185,27 @@
     <section class="intro">
       <p class="eyebrow">Pratiquez à votre rythme</p>
       <h1>Le Morse, un signal à la fois.</h1>
-      <p>Écoutez, décodez, puis entraînez-vous à envoyer vos propres signaux. Chaque exercice est généré aléatoirement.</p>
+      <p>Écoutez et décodez des signaux, entraînez-vous à envoyer ou explorez librement les caractères Morse.</p>
     </section>
 
     <section class="trainer" aria-label="Entraînement au code Morse">
       <div class="tabs" role="tablist" aria-label="Sens de l'exercice">
         <button class="tab" id="tab-listen" type="button" role="tab" aria-selected="true" aria-controls="panel-listen">Écouter → décoder</button>
         <button class="tab" id="tab-send" type="button" role="tab" aria-selected="false" aria-controls="panel-send">Voir → envoyer</button>
+        <button class="tab" id="tab-explore" type="button" role="tab" aria-selected="false" aria-controls="panel-explore">Explorer le Morse</button>
       </div>
       <details class="options-menu">
         <summary>⚙ Options et historique des erreurs</summary>
         <div class="options-content">
           <div class="option-control">
-            <label for="speed-setting">Vitesse de lecture et d'envoi</label>
-            <input id="speed-setting" type="range" min="5" max="30" step="1" value="12">
-            <span class="option-value"><output id="speed-value">12</output> mots par minute (WPM), référence pour le rythme des signaux</span>
+            <label for="listen-speed-setting">Vitesse de lecture</label>
+            <input id="listen-speed-setting" type="range" min="5" max="30" step="1" value="12">
+            <span class="option-value"><output id="listen-speed-value">12</output> mots par minute (WPM)</span>
+          </div>
+          <div class="option-control">
+            <label for="send-speed-setting">Vitesse d'envoi</label>
+            <input id="send-speed-setting" type="range" min="5" max="30" step="1" value="12">
+            <span class="option-value"><output id="send-speed-value">12</output> mots par minute (WPM), référence pour le rythme de saisie</span>
           </div>
           <div class="option-control">
             <label for="tone-setting">Tonalité</label>
@@ -195,6 +221,16 @@
             <label for="timing-threshold-setting">Précision temporelle minimale</label>
             <input id="timing-threshold-setting" type="range" min="10" max="90" step="5" value="70">
             <span class="option-value"><output id="timing-threshold-value">70</output> % pour valider un signal. Calcul comparé au rythme défini en WPM.</span>
+          </div>
+          <div class="option-control">
+            <label for="paddle-timing-color-setting">Couleur du KEY selon le rythme</label>
+            <input id="paddle-timing-color-setting" type="checkbox" checked>
+            <span class="option-value">Activez ou désactivez l'indicateur de couleur du bouton KEY.</span>
+          </div>
+          <div class="option-control">
+            <label for="timing-tolerance-setting">Tolérance pour un rythme conforme</label>
+            <input id="timing-tolerance-setting" type="range" min="5" max="50" step="5" value="10">
+            <span class="option-value">±<output id="timing-tolerance-value">10</output> % autour de la durée cible.</span>
           </div>
           <div class="option-control repertoire-control">
             <label for="repertoire-mode">Caractères proposés</label>
@@ -319,7 +355,7 @@
         </div>
         <div class="morse-input empty" id="morse-display" aria-live="polite">Votre code apparaîtra ici</div>
         <div class="timing-visual" id="timing-visual" aria-label="Visualisation du timing Morse" aria-live="polite"><span class="timing-empty">La chronologie dit / dah / espaces apparaîtra ici.</span></div>
-        <button class="morse-paddle" id="morse-paddle" type="button" aria-label="Maintenez pour saisir un signal Morse">Maintenez pour saisir · ou —</button>
+        <button class="morse-paddle" id="morse-paddle" type="button" aria-label="KEY : maintenir pour saisir un signal Morse">KEY</button>
         <div class="answer-row send-answer-row">
           <button class="primary" id="check-signal" type="button">Vérifier le signal</button>
           <button class="icon-button" id="undo-signal" type="button">Tout effacer</button>
@@ -334,8 +370,48 @@
         <p class="key-hint" id="timing-precision" aria-live="polite">Précision temporelle et vitesse saisie : pas encore calculées.</p>
         <p class="key-hint">Maintenez la barre <strong>Espace</strong> ou le bouton : appui court = dit (1 unité), long = dah (3 unités). Silence d'1 unité entre signaux, 3 unités entre lettres, 7 unités entre mots. Entrée pour vérifier.</p>
       </section>
+
+      <section class="practice hidden" id="panel-explore" role="tabpanel" aria-labelledby="tab-explore">
+        <div class="mode-head">
+          <div>
+            <h2>Écouter et explorer les caractères</h2>
+            <p>Cliquez sur un caractère pour entendre son code Morse.</p>
+          </div>
+        </div>
+        <div class="morse-character-grid" id="morse-character-grid" role="group" aria-label="Tous les caractères Morse disponibles"></div>
+        <p class="feedback" id="explore-listen-feedback" aria-live="polite"></p>
+
+        <h3 class="explore-heading">Envoyer librement</h3>
+        <p class="explore-description">Saisissez un ou plusieurs caractères sans cible aléatoire. Les pauses entre les lettres et les mots déterminent leur interprétation; la précision compare les durées à votre WPM.</p>
+        <div class="morse-input empty" id="explore-morse-display" aria-live="polite">Votre code apparaîtra ici</div>
+        <div class="exercise explore-result" aria-live="polite">
+          <div class="exercise-copy">
+            <p class="exercise-label">Caractère(s) interprété(s)</p>
+            <div class="signal explore-decoded" id="explore-decoded">Aucun signal</div>
+          </div>
+          <div class="explore-stats" aria-label="Statistiques de la saisie">
+            <div class="score explore-stat"><strong id="explore-precision">—</strong><span>Précision</span></div>
+            <div class="score explore-stat"><strong><span id="explore-wpm">—</span> WPM</strong><span>Vitesse saisie</span></div>
+            <span class="explore-pace" id="explore-pace">En attente</span>
+          </div>
+        </div>
+        <div class="timing-visual" id="explore-timing-visual" aria-label="Chronologie Morse de la saisie libre" aria-live="polite"><span class="timing-empty">La chronologie dit / dah / espaces apparaîtra ici.</span></div>
+        <button class="morse-paddle" id="explore-paddle" type="button" aria-label="KEY : maintenir pour saisir un signal Morse">KEY</button>
+        <div class="answer-row send-answer-row">
+          <button class="primary" id="explore-interpret" type="button">Interpréter</button>
+          <button class="icon-button" id="explore-clear" type="button">Tout effacer</button>
+          <p class="feedback" id="explore-feedback" aria-live="polite"></p>
+        </div>
+        <div class="timing-legend" aria-label="Légende de la chronologie">
+          <span><i></i>Rythme conforme</span>
+          <span><i class="slow"></i>Trop lent</span>
+          <span><i class="fast"></i>Trop rapide</span>
+        </div>
+        <p class="key-hint" id="explore-timing-reference" aria-live="polite"></p>
+        <p class="key-hint">Maintenez le bouton KEY ou la barre <strong>Espace</strong> : appui court = dit, appui long = dah. Un silence d'environ 3 unités sépare les caractères; 7 unités séparent les mots.</p>
+      </section>
     </section>
-    <p class="footer-note">Alphabet Morse international : A–Z, chiffres et ponctuation. La vitesse, la tonalité et le répertoire se règlent dans les options.</p>
+    <p class="footer-note">Alphabet Morse international : A–Z, chiffres et ponctuation. Les vitesses de lecture et d'envoi, la tonalité et le répertoire se règlent dans les options.</p>
     <p class="footer-note">Cette page web a &#233;t&#233; r&#233;alis&#233;e avec l'IA gr&#226;ce au vibe coding.</p>
   </main>
 
@@ -352,6 +428,7 @@
         "?": "..--..", ".": ".-.-.-", ",": "--..--", "/": "-..-.",
         "=": "-...-", "-": "-....-"
       };
+      const MORSE_TO_CHARACTER = Object.fromEntries(Object.entries(MORSE).map(([character, code]) => [code, character]));
       const LETTERS = Object.keys(MORSE);
       const CWOPS_ORDER = "T E A N O I S 1 4 R H D L 2 5 U C M W 3 6 ? F Y P G 7 9 / B V K J 8 0 = X Q Z -".split(" ");
       const KOCH_ORDER = "K M U R E S N A P T L W I . J Z = F O Y , V G 5 / Q 9 2 H 3 8 B ? 4 7 C 1 D 6 0 X".split(" ");
@@ -373,10 +450,13 @@
       let sendRight = 0;
       let sendTotal = 0;
       let audioContext;
-      let speed = 12;
+      let listenSpeed = 12;
+      let sendSpeed = 12;
       let tone = 600;
       let sendVerifyDelay = 2;
       let minimumTimingPrecision = 70;
+      let paddleTimingColorEnabled = true;
+      let timingTolerancePercent = 10;
       let sendVerifyTimer = null;
       let paddleDownAt = null;
       let paddleUnit = 100;
@@ -389,6 +469,7 @@
       let listenResolved = false;
       let listenTimer = null;
       let sendTimer = null;
+      let activePaddleMode = null;
       let repertoireMode = "koch";
       let characterCount = 12;
       let customLetters = ["A", "B", "C", "D"];
@@ -520,10 +601,18 @@
         try {
           const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
           if (saved && typeof saved === "object") {
-            if (Number.isFinite(saved.speed)) speed = Math.min(30, Math.max(5, saved.speed));
+            const legacySpeed = Number.isFinite(saved.speed) ? Math.min(30, Math.max(5, saved.speed)) : null;
+            if (Number.isFinite(saved.listenSpeed)) listenSpeed = Math.min(30, Math.max(5, saved.listenSpeed));
+            else if (legacySpeed !== null) listenSpeed = legacySpeed;
+            if (Number.isFinite(saved.sendSpeed)) sendSpeed = Math.min(30, Math.max(5, saved.sendSpeed));
+            else if (legacySpeed !== null) sendSpeed = legacySpeed;
             if (Number.isFinite(saved.tone)) tone = Math.min(1000, Math.max(300, saved.tone));
             if (Number.isFinite(saved.sendVerifyDelay)) sendVerifyDelay = Math.min(5, Math.max(0.5, saved.sendVerifyDelay));
             if (Number.isFinite(saved.minimumTimingPrecision)) minimumTimingPrecision = Math.min(90, Math.max(10, saved.minimumTimingPrecision));
+            if (typeof saved.paddleTimingColorEnabled === "boolean") paddleTimingColorEnabled = saved.paddleTimingColorEnabled;
+            if (Number.isFinite(saved.timingTolerancePercent)) {
+              timingTolerancePercent = Math.min(50, Math.max(5, Math.round(saved.timingTolerancePercent / 5) * 5));
+            }
             if (["koch", "cwops", "custom"].includes(saved.repertoireMode)) repertoireMode = saved.repertoireMode;
             if (Number.isFinite(saved.characterCount)) characterCount = Math.min(CWOPS_ORDER.length, Math.max(1, Math.floor(saved.characterCount)));
             if (Array.isArray(saved.customLetters)) {
@@ -567,10 +656,13 @@
         } catch (error) {
           $("#storage-message").textContent = "Historique local illisible ; les nouvelles réponses seront enregistrées.";
         }
-        $("#speed-setting").value = String(speed);
+        $("#listen-speed-setting").value = String(listenSpeed);
+        $("#send-speed-setting").value = String(sendSpeed);
         $("#tone-setting").value = String(tone);
-        $("#speed-value").value = String(speed);
-        $("#speed-value").textContent = String(speed);
+        $("#listen-speed-value").value = String(listenSpeed);
+        $("#listen-speed-value").textContent = String(listenSpeed);
+        $("#send-speed-value").value = String(sendSpeed);
+        $("#send-speed-value").textContent = String(sendSpeed);
         $("#tone-value").value = String(tone);
         $("#tone-value").textContent = String(tone);
         $("#send-delay-setting").value = String(sendVerifyDelay);
@@ -579,6 +671,10 @@
         $("#timing-threshold-setting").value = String(minimumTimingPrecision);
         $("#timing-threshold-value").value = String(minimumTimingPrecision);
         $("#timing-threshold-value").textContent = String(minimumTimingPrecision);
+        $("#paddle-timing-color-setting").checked = paddleTimingColorEnabled;
+        $("#timing-tolerance-setting").value = String(timingTolerancePercent);
+        $("#timing-tolerance-value").value = String(timingTolerancePercent);
+        $("#timing-tolerance-value").textContent = String(timingTolerancePercent);
         $("#repertoire-mode").value = repertoireMode;
         $("#character-count").value = String(characterCount);
         $("#character-count-value").value = String(characterCount);
@@ -593,7 +689,8 @@
       function savePracticeData() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            speed, tone, sendVerifyDelay, minimumTimingPrecision, repertoireMode, characterCount, customLetters, histories
+            listenSpeed, sendSpeed, tone, sendVerifyDelay, minimumTimingPrecision, paddleTimingColorEnabled, timingTolerancePercent,
+            repertoireMode, characterCount, customLetters, histories
           }));
         } catch (error) {
           $("#storage-message").textContent = "Impossible d'enregistrer localement ; l'historique sera perdu à la fermeture.";
@@ -712,7 +809,7 @@
         if (!text) return;
         const context = getAudioContext();
         if (context.state === "suspended") await context.resume();
-        const unit = 1.2 / speed;
+        const unit = 1.2 / listenSpeed;
         let time = context.currentTime + 0.04;
         for (const letter of text) {
           const code = MORSE[letter];
@@ -737,10 +834,34 @@
       }
 
       let sendPulses = [];
+      let explorePulses = [];
+      let exploreLastPulseEndedAt = null;
 
-      function renderMorse() {
-        const display = $("#morse-display");
-        const code = pulsesToCode(sendPulses);
+      function getInputPulses(mode) {
+        return mode === "explore" ? explorePulses : sendPulses;
+      }
+
+      function setInputPulses(mode, pulses) {
+        if (mode === "explore") explorePulses = pulses;
+        else sendPulses = pulses;
+      }
+
+      function getLastPulseEndedAt(mode) {
+        return mode === "explore" ? exploreLastPulseEndedAt : lastPulseEndedAt;
+      }
+
+      function setLastPulseEndedAt(mode, time) {
+        if (mode === "explore") exploreLastPulseEndedAt = time;
+        else lastPulseEndedAt = time;
+      }
+
+      function getPaddleButton(mode) {
+        return mode === "explore" ? $("#explore-paddle") : $("#morse-paddle");
+      }
+
+      function renderMorse(mode = "send") {
+        const display = mode === "explore" ? $("#explore-morse-display") : $("#morse-display");
+        const code = pulsesToCode(getInputPulses(mode));
         display.textContent = code ? code.replace(/\./g, "·").replace(/-/g, "—").replace(/\//g, " / ") : "Votre code apparaîtra ici";
         display.classList.toggle("empty", !code);
       }
@@ -752,10 +873,14 @@
         }).join("");
       }
 
-      function renderTiming() {
-        const visual = $("#timing-visual");
+      function renderTiming(mode = "send") {
+        const visual = mode === "explore" ? $("#explore-timing-visual") : $("#timing-visual");
+        const paddleButton = getPaddleButton(mode);
+        const storedPulses = getInputPulses(mode);
+        const hasPreview = paddleDownAt !== null && activePaddleMode === mode;
         visual.replaceChildren();
-        if (!sendPulses.length && paddleDownAt === null) {
+        if (!storedPulses.length && !hasPreview) {
+          setPaddleTimingStatus(null, mode);
           const empty = document.createElement("span");
           empty.className = "timing-empty";
           empty.textContent = "La chronologie dit / dah / espaces apparaîtra ici.";
@@ -763,7 +888,7 @@
           return;
         }
         const expectedSignals = [];
-        for (const character of sendTarget || "") {
+        for (const character of mode === "send" ? sendTarget : "") {
           for (const [signalIndex, mark] of [...MORSE[character]].entries()) {
             expectedSignals.push({
               durationUnits: mark === "." ? 1 : 3,
@@ -771,17 +896,18 @@
             });
           }
         }
-        const pulses = [...sendPulses];
-        if (paddleDownAt !== null) {
+        const pulses = [...storedPulses];
+        if (hasPreview) {
           const duration = Math.max(0, performance.now() - paddleDownAt);
           pulses.push({ mark: duration >= paddleUnit * 2.4 ? "-" : ".", duration, gap: paddleGap, gapKind: paddleGapKind, unit: paddleUnit, preview: true });
         }
         for (let index = 0; index < pulses.length; index += 1) {
           const pulse = pulses[index];
-          const unit = pulse.unit || 1200 / speed;
+          const unit = pulse.unit || 1200 / sendSpeed;
           const expectedSignal = expectedSignals[index];
           const idealDuration = (expectedSignal ? expectedSignal.durationUnits : pulse.mark === "." ? 1 : 3) * unit;
           const pulseTiming = getTimingStatus(pulse.duration, idealDuration);
+          if (index === pulses.length - 1) setPaddleTimingStatus(pulseTiming, mode);
           if (index > 0) {
             const gap = document.createElement("span");
             gap.className = "timing-gap";
@@ -813,15 +939,24 @@
 
       function getTimingStatus(measured, expected) {
         const ratio = measured / expected;
-        if (ratio > 1.1) return "slow";
-        if (ratio < 0.9) return "fast";
+        const tolerance = timingTolerancePercent / 100;
+        if (ratio > 1 + tolerance) return "slow";
+        if (ratio < 1 - tolerance) return "fast";
         return "on-pace";
       }
 
+      function setPaddleTimingStatus(status, mode = "send") {
+        const button = getPaddleButton(mode);
+        button.classList.remove("is-slow", "is-fast", "is-on-pace");
+        if (paddleTimingColorEnabled && status) button.classList.add(`is-${status}`);
+      }
+
       function updateTimingReference() {
-        const unit = 1200 / speed;
+        const unit = 1200 / sendSpeed;
         const duration = (units) => Math.round(unit * units);
-        $("#timing-reference").textContent = `À ${speed} WPM — unité ≈ ${duration(1)} ms : dit ≈ ${duration(1)} ms · dah ≈ ${duration(3)} ms · espace entre signaux ≈ ${duration(1)} ms · entre lettres ≈ ${duration(3)} ms · entre mots ≈ ${duration(7)} ms.`;
+        const reference = `Envoi à ${sendSpeed} WPM — unité ≈ ${duration(1)} ms : dit ≈ ${duration(1)} ms · dah ≈ ${duration(3)} ms · espace entre signaux ≈ ${duration(1)} ms · entre lettres ≈ ${duration(3)} ms · entre mots ≈ ${duration(7)} ms.`;
+        $("#timing-reference").textContent = reference;
+        $("#explore-timing-reference").textContent = reference;
       }
 
       function recordSendAttempt(expected, pulses, timingPrecision, timingWpm, timingValid) {
@@ -861,7 +996,7 @@
           const targetSignal = expected[index];
           if (!pulse) continue;
           const durationUnits = targetSignal ? targetSignal.durationUnits : pulse.mark === "." ? 1 : 3;
-          const unit = pulse.unit || 1200 / speed;
+          const unit = pulse.unit || 1200 / sendSpeed;
           const idealDuration = durationUnits * unit;
           if (targetSignal) {
             totalScore += Math.max(0, 1 - Math.abs(pulse.duration - idealDuration) / idealDuration);
@@ -873,7 +1008,7 @@
           const pulse = pulses[index];
           const targetSignal = expected[index];
           if (!pulse || !targetSignal || !targetSignal.gapBeforeUnits) continue;
-          const unit = pulse.unit || 1200 / speed;
+          const unit = pulse.unit || 1200 / sendSpeed;
           const idealGap = targetSignal.gapBeforeUnits * unit;
           totalScore += Math.max(0, 1 - Math.abs(pulse.gap - idealGap) / idealGap);
           measuredGaps += pulse.gap;
@@ -891,9 +1026,10 @@
       }
 
       function getPaceLabel(measuredWpm) {
-        const difference = measuredWpm - speed;
-        if (difference < -speed * 0.1) return "Trop lent";
-        if (difference > speed * 0.1) return "Trop rapide";
+        const difference = measuredWpm - sendSpeed;
+        const tolerance = sendSpeed * timingTolerancePercent / 100;
+        if (difference < -tolerance) return "Trop lent";
+        if (difference > tolerance) return "Trop rapide";
         return "Rythme conforme";
       }
 
@@ -909,6 +1045,121 @@
 
       function formatMorseAnswer(text) {
         return [...text].map((character) => MORSE[character].replace(/\./g, "·").replace(/-/g, "—")).join(" / ");
+      }
+
+      function renderMorseCharacterTable() {
+        const grid = $("#morse-character-grid");
+        grid.replaceChildren();
+        for (const character of KOCH_ALPHABET) {
+          const code = MORSE[character];
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "morse-character";
+          button.setAttribute("aria-label", `${character}, code Morse ${code.replace(/\./g, "dit ").replace(/-/g, "dah ")}`);
+          const symbol = document.createElement("strong");
+          symbol.textContent = character;
+          const morse = document.createElement("span");
+          morse.className = "morse-character-code";
+          for (const mark of code) {
+            const element = document.createElement("span");
+            element.setAttribute("aria-hidden", "true");
+            element.textContent = mark === "." ? "·" : "—";
+            morse.append(element);
+          }
+          button.append(symbol, morse);
+          button.addEventListener("click", async () => {
+            try {
+              await playMorse(character);
+              setFeedback("#explore-listen-feedback", `Lecture du caractère ${character}.`, "");
+            } catch (error) {
+              setFeedback("#explore-listen-feedback", error.message, "bad");
+            }
+          });
+          grid.append(button);
+        }
+      }
+
+      function decodePulses(pulses) {
+        const words = [];
+        let letters = [];
+        let code = "";
+        for (const [index, pulse] of pulses.entries()) {
+          if (index > 0 && pulse.gapKind !== "signal") {
+            letters.push(MORSE_TO_CHARACTER[code] || "�");
+            code = "";
+            if (pulse.gapKind === "word") {
+              words.push(letters.join(""));
+              letters = [];
+            }
+          }
+          code += pulse.mark;
+        }
+        if (code) letters.push(MORSE_TO_CHARACTER[code] || "�");
+        if (letters.length) words.push(letters.join(""));
+        return words.join(" ");
+      }
+
+      function calculateFreeTimingPrecision(pulses) {
+        let totalScore = 0;
+        let measuredDuration = 0;
+        let measuredGaps = 0;
+        let idealDurationUnits = 0;
+        let idealGapUnits = 0;
+        let slots = 0;
+        for (const [index, pulse] of pulses.entries()) {
+          const unit = pulse.unit || 1200 / sendSpeed;
+          const durationUnits = pulse.mark === "." ? 1 : 3;
+          const idealDuration = durationUnits * unit;
+          totalScore += Math.max(0, 1 - Math.abs(pulse.duration - idealDuration) / idealDuration);
+          measuredDuration += pulse.duration;
+          idealDurationUnits += durationUnits;
+          slots += 1;
+          if (index > 0) {
+            const gapUnits = pulse.gapKind === "word" ? 7 : pulse.gapKind === "letter" ? 3 : 1;
+            const idealGap = gapUnits * unit;
+            totalScore += Math.max(0, 1 - Math.abs(pulse.gap - idealGap) / idealGap);
+            measuredGaps += pulse.gap;
+            idealGapUnits += gapUnits;
+            slots += 1;
+          }
+        }
+        const idealUnits = idealDurationUnits + idealGapUnits;
+        const measuredUnit = idealUnits ? (measuredDuration + measuredGaps) / idealUnits : 0;
+        return {
+          precision: slots ? Math.round(totalScore / slots * 100) : 0,
+          wpm: measuredUnit > 0 ? Math.round(1200 / measuredUnit * 10) / 10 : 0
+        };
+      }
+
+      function renderExploreInterpretation() {
+        if (!explorePulses.length) {
+          $("#explore-decoded").textContent = "Aucun signal";
+          $("#explore-precision").textContent = "—";
+          $("#explore-wpm").textContent = "—";
+          $("#explore-pace").textContent = "En attente";
+          return;
+        }
+        const decoded = decodePulses(explorePulses);
+        const timing = calculateFreeTimingPrecision(explorePulses);
+        $("#explore-decoded").textContent = decoded;
+        $("#explore-precision").textContent = `${timing.precision} %`;
+        $("#explore-wpm").textContent = timing.wpm.toFixed(1);
+        $("#explore-pace").textContent = getPaceLabel(timing.wpm);
+      }
+
+      function interpretExploreInput() {
+        if (!explorePulses.length) {
+          setFeedback("#explore-feedback", "Envoyez au moins un signal avant de l'interpréter.", "bad");
+          return;
+        }
+        renderExploreInterpretation();
+        const decoded = decodePulses(explorePulses);
+        const hasUnknownCode = decoded.includes("�");
+        setFeedback(
+          "#explore-feedback",
+          hasUnknownCode ? `Code Morse non reconnu : ${decoded}.` : `Interprétation : ${decoded}.`,
+          hasUnknownCode ? "bad" : "good"
+        );
       }
 
       function revealSendAnswer() {
@@ -957,14 +1208,16 @@
 
       $("#tab-listen").addEventListener("click", () => switchTab("listen"));
       $("#tab-send").addEventListener("click", () => switchTab("send"));
+      $("#tab-explore").addEventListener("click", () => switchTab("explore"));
       function switchTab(name) {
-        const listen = name === "listen";
         if (paddleDownAt !== null) finishPaddle();
-        $("#tab-listen").setAttribute("aria-selected", String(listen));
-        $("#tab-send").setAttribute("aria-selected", String(!listen));
-        $("#panel-listen").classList.toggle("hidden", !listen);
-        $("#panel-send").classList.toggle("hidden", listen);
-        if (!listenAnswer) newListenRound();
+        for (const tab of ["listen", "send", "explore"]) {
+          const active = name === tab;
+          $(`#tab-${tab}`).setAttribute("aria-selected", String(active));
+          $(`#panel-${tab}`).classList.toggle("hidden", !active);
+        }
+        if (name === "listen" && !listenAnswer) newListenRound();
+        if (name === "send" && !sendTarget) newSendRound();
       }
 
       document.querySelectorAll("[data-kind]").forEach((button) => {
@@ -1004,16 +1257,19 @@
         checkListenAnswer();
       });
 
-      function startPaddle() {
-        if (paddleDownAt !== null || !sendTarget) return;
-        clearSendVerifyTimer();
+      function startPaddle(mode) {
+        if (paddleDownAt !== null || (mode === "send" && !sendTarget)) return;
+        if (mode === "send") clearSendVerifyTimer();
+        activePaddleMode = mode;
         paddleDownAt = performance.now();
-        paddleUnit = 1200 / speed;
-        paddleGap = sendPulses.length && lastPulseEndedAt !== null ? Math.max(0, paddleDownAt - lastPulseEndedAt) : 0;
-        paddleGapKind = !sendPulses.length ? "signal" : paddleGap >= paddleUnit * 7 ? "word" : paddleGap >= paddleUnit * 3 ? "letter" : "signal";
-        $("#morse-paddle").classList.add("pressed");
-        $("#morse-paddle").classList.add("beeping");
-        timingInterval = window.setInterval(renderTiming, 40);
+        paddleUnit = 1200 / sendSpeed;
+        const pulses = getInputPulses(mode);
+        const lastEndedAt = getLastPulseEndedAt(mode);
+        paddleGap = pulses.length && lastEndedAt !== null ? Math.max(0, paddleDownAt - lastEndedAt) : 0;
+        paddleGapKind = !pulses.length ? "signal" : paddleGap >= paddleUnit * 7 ? "word" : paddleGap >= paddleUnit * 3 ? "letter" : "signal";
+        getPaddleButton(mode).classList.add("pressed", "beeping");
+        timingInterval = window.setInterval(() => renderTiming(mode), 40);
+        renderTiming(mode);
         startSidestone();
       }
 
@@ -1032,7 +1288,7 @@
           activeGain.connect(context.destination);
           activeOscillator.start();
         } catch (error) {
-          setFeedback("#send-feedback", error.message, "bad");
+          setFeedback(activePaddleMode === "explore" ? "#explore-feedback" : "#send-feedback", error.message, "bad");
         }
       }
 
@@ -1047,9 +1303,11 @@
         }
       }
 
-      function cancelPaddle() {
+      function cancelPaddle(mode = activePaddleMode || "send") {
         paddleDownAt = null;
-        $("#morse-paddle").classList.remove("pressed", "beeping");
+        const button = getPaddleButton(mode);
+        button.classList.remove("pressed", "beeping", "is-slow", "is-fast", "is-on-pace");
+        activePaddleMode = null;
         stopSidestone();
         if (timingInterval !== null) window.clearInterval(timingInterval);
         timingInterval = null;
@@ -1070,30 +1328,41 @@
 
       function finishPaddle() {
         if (paddleDownAt === null) return;
+        const mode = activePaddleMode || "send";
         const duration = performance.now() - paddleDownAt;
         paddleDownAt = null;
-        $("#morse-paddle").classList.remove("pressed");
-        $("#morse-paddle").classList.remove("beeping");
+        getPaddleButton(mode).classList.remove("pressed", "beeping");
         stopSidestone();
         if (timingInterval !== null) window.clearInterval(timingInterval);
         timingInterval = null;
         const unit = paddleUnit;
         const endedAt = performance.now();
-        sendPulses.push({ mark: duration >= unit * 2.4 ? "-" : ".", duration, gap: paddleGap, gapKind: paddleGapKind, unit, endedAt });
-        lastPulseEndedAt = endedAt;
-        renderMorse();
-        renderTiming();
-        setFeedback("#send-feedback", "", "");
-        scheduleSendVerification();
+        const pulses = getInputPulses(mode);
+        pulses.push({ mark: duration >= unit * 2.4 ? "-" : ".", duration, gap: paddleGap, gapKind: paddleGapKind, unit, endedAt });
+        setInputPulses(mode, pulses);
+        setLastPulseEndedAt(mode, endedAt);
+        renderMorse(mode);
+        renderTiming(mode);
+        activePaddleMode = null;
+        if (mode === "send") {
+          setFeedback("#send-feedback", "", "");
+          scheduleSendVerification();
+        } else {
+          renderExploreInterpretation();
+          setFeedback("#explore-feedback", "", "");
+        }
       }
-      $("#morse-paddle").addEventListener("pointerdown", (event) => {
-        if (event.button !== 0) return;
-        event.preventDefault();
-        $("#morse-paddle").setPointerCapture(event.pointerId);
-        startPaddle();
-      });
-      $("#morse-paddle").addEventListener("pointerup", finishPaddle);
-      $("#morse-paddle").addEventListener("pointercancel", finishPaddle);
+      for (const mode of ["send", "explore"]) {
+        const button = getPaddleButton(mode);
+        button.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          startPaddle(mode);
+        });
+        button.addEventListener("pointerup", finishPaddle);
+        button.addEventListener("pointercancel", finishPaddle);
+      }
       $("#undo-signal").addEventListener("click", () => {
         cancelPaddle();
         clearSendVerifyTimer();
@@ -1106,11 +1375,27 @@
       $("#check-signal").addEventListener("click", checkSendAnswer);
       $("#new-prompt").addEventListener("click", newSendRound);
       $("#help-send").addEventListener("click", revealSendAnswer);
+      $("#explore-interpret").addEventListener("click", interpretExploreInput);
+      $("#explore-clear").addEventListener("click", () => {
+        cancelPaddle("explore");
+        explorePulses = [];
+        exploreLastPulseEndedAt = null;
+        renderMorse("explore");
+        renderTiming("explore");
+        renderExploreInterpretation();
+        setFeedback("#explore-feedback", "", "");
+      });
 
-      $("#speed-setting").addEventListener("input", (event) => {
-        speed = Number(event.target.value);
-        $("#speed-value").value = String(speed);
-        $("#speed-value").textContent = String(speed);
+      $("#listen-speed-setting").addEventListener("input", (event) => {
+        listenSpeed = Number(event.target.value);
+        $("#listen-speed-value").value = String(listenSpeed);
+        $("#listen-speed-value").textContent = String(listenSpeed);
+        savePracticeData();
+      });
+      $("#send-speed-setting").addEventListener("input", (event) => {
+        sendSpeed = Number(event.target.value);
+        $("#send-speed-value").value = String(sendSpeed);
+        $("#send-speed-value").textContent = String(sendSpeed);
         updateTimingReference();
         savePracticeData();
       });
@@ -1131,6 +1416,20 @@
         minimumTimingPrecision = Number(event.target.value);
         $("#timing-threshold-value").value = String(minimumTimingPrecision);
         $("#timing-threshold-value").textContent = String(minimumTimingPrecision);
+        savePracticeData();
+      });
+      $("#paddle-timing-color-setting").addEventListener("change", (event) => {
+        paddleTimingColorEnabled = event.target.checked;
+        renderTiming();
+        renderTiming("explore");
+        savePracticeData();
+      });
+      $("#timing-tolerance-setting").addEventListener("input", (event) => {
+        timingTolerancePercent = Number(event.target.value);
+        $("#timing-tolerance-value").value = String(timingTolerancePercent);
+        $("#timing-tolerance-value").textContent = String(timingTolerancePercent);
+        renderTiming();
+        renderTiming("explore");
         savePracticeData();
       });
 
@@ -1192,7 +1491,7 @@
         const timing = calculateTimingPrecision(sendTarget, sendPulses);
         const timingValid = timing.precision >= minimumTimingPrecision;
         const paceLabel = getPaceLabel(timing.wpm);
-        $("#timing-precision").textContent = `Précision : ${timing.precision} % · vitesse saisie : ${timing.wpm.toFixed(1)} WPM (${paceLabel}) · cible : ${speed} WPM.`;
+        $("#timing-precision").textContent = `Précision : ${timing.precision} % · vitesse saisie : ${timing.wpm.toFixed(1)} WPM (${paceLabel}) · cible : ${sendSpeed} WPM.`;
         sendTotal += 1;
         recordSendAttempt(sendTarget, sendPulses, timing.precision, timing.wpm, timingValid);
         if (actual === expected && timingValid) {
@@ -1212,7 +1511,10 @@
       document.addEventListener("keydown", (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         const focused = document.activeElement;
-        const typing = focused && ["INPUT", "TEXTAREA", "SELECT"].includes(focused.tagName);
+        const focusedButton = focused && focused.tagName === "BUTTON" && focused.id !== "morse-paddle" && focused.id !== "explore-paddle";
+        const typing = (focused && ["INPUT", "TEXTAREA", "SELECT"].includes(focused.tagName))
+          || focusedButton
+          || (focused && focused.closest("#morse-character-grid"));
         if (!$("#panel-listen").classList.contains("hidden")) {
           if (event.code === "Space") {
             event.preventDefault();
@@ -1225,24 +1527,29 @@
           }
           return;
         }
+        const mode = $("#panel-explore").classList.contains("hidden") ? "send" : "explore";
         if (event.code === "Space") {
           if (!typing) {
             event.preventDefault();
-            if (!event.repeat) startPaddle();
+            if (!event.repeat) startPaddle(mode);
           }
         } else if (event.key === "Backspace" && !typing) {
           event.preventDefault();
-          sendPulses.pop();
-          lastPulseEndedAt = sendPulses.length ? performance.now() : null;
-          renderMorse();
-          renderTiming();
+          const pulses = getInputPulses(mode);
+          pulses.pop();
+          setInputPulses(mode, pulses);
+          setLastPulseEndedAt(mode, pulses.length ? performance.now() : null);
+          renderMorse(mode);
+          renderTiming(mode);
+          if (mode === "explore") renderExploreInterpretation();
         } else if (event.key === "Enter" && !typing) {
           event.preventDefault();
-          checkSendAnswer();
+          if (mode === "explore") interpretExploreInput();
+          else checkSendAnswer();
         }
       });
       document.addEventListener("keyup", (event) => {
-        if (event.code === "Space" && !$("#panel-send").classList.contains("hidden")) {
+        if (event.code === "Space" && (!$("#panel-send").classList.contains("hidden") || !$("#panel-explore").classList.contains("hidden"))) {
           event.preventDefault();
           finishPaddle();
         }
@@ -1250,9 +1557,11 @@
       window.addEventListener("blur", finishPaddle);
 
       loadPracticeData();
+      renderMorseCharacterTable();
       updateTimingReference();
       newListenRound();
       newSendRound();
+      renderExploreInterpretation();
     })();
   </script>
 </body>
