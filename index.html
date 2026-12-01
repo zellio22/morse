@@ -875,7 +875,6 @@
 
       function renderTiming(mode = "send") {
         const visual = mode === "explore" ? $("#explore-timing-visual") : $("#timing-visual");
-        const paddleButton = getPaddleButton(mode);
         const storedPulses = getInputPulses(mode);
         const hasPreview = paddleDownAt !== null && activePaddleMode === mode;
         visual.replaceChildren();
@@ -935,6 +934,7 @@
           group.append(bar, label, duration);
           visual.append(group);
         }
+        visual.scrollLeft = visual.scrollWidth;
       }
 
       function getTimingStatus(measured, expected) {
